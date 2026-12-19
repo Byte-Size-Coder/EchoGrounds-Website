@@ -10,7 +10,7 @@ The website is built from the static files in this repository and the EchoGround
 4. Run [Publish EchoGrounds website](https://github.com/Byte-Size-Coder/EchoGrounds-Website/actions/workflows/help.yml) on main. Check both jobs, then visit /help/, /help/signing-in/ and /help/guides.json. Confirm the index is readable from a community origin in a browser before deploying the app. If the manifest cannot load, the app still links to the Help Centre.
 5. Deploy the app through its separate release process after the website works. Check Help & Support → Documentation Guide with learner and admin accounts and the sign-in help link when signed out.
 
-The workflow runs on main pushes, manual dispatch and twice an hour at minutes 13 and 43 UTC. Scheduled runs can be delayed. Review failed runs. The previous site stays live if a build fails, including any article you intended to withdraw. For urgent removal verify the replacement deployment immediately. Never store restricted data in a public article.
+The workflow runs daily at 10:13 UTC (5:13 a.m. EST or 6:13 a.m. EDT), on pushes to main and on manual dispatch. Scheduled runs can be delayed. Review failed runs. The previous site stays live if a build fails, including any article you intended to withdraw. For urgent removal verify the replacement deployment immediately. Never store restricted data in a public article.
 
 ## Editorial checklist
 
