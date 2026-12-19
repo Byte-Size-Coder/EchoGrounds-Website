@@ -1,0 +1,58 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap");
+.help {font-size:1.05rem;overflow-wrap:anywhere;line-height:1.7}
+.help [hidden]{display:none}
+.help :focus-visible{outline:3px solid #174e50;outline-offset:4px}
+.help a{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.help a:hover{color:#9b3308}
+.help .brand,.help .tile{text-decoration:none}
+.skip{position:absolute;top:-12rem;padding:1rem;background:white}
+.skip:focus{top:0;z-index:5}
+.help .wrap,.help .bar{width:min(1120px,90%);margin:auto}
+.help .bar,.help .pager{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding-block:1.2rem;font-weight:700}
+.help .bar a:last-child,.help .pager a:last-child{margin-left:auto}
+.help .intro{background:radial-gradient(ellipse at 95% 0,#ffd2b3,transparent 64%),#ffefdc;padding:clamp(1.6rem,3vw,2.7rem) 0;border-block:1px solid var(--border)}
+.help h1,.help h2,.help h3{font-family:Fraunces,Georgia,serif;line-height:1.22;letter-spacing:normal;color:var(--text);margin:1.6em 0 .6em}
+.help h1{font-size:clamp(2rem,4.5vw,3.6rem);margin:.25em 0 .55em}
+.help h2{font-size:1.75rem}
+.help .eyebrow{letter-spacing:.12em;font-size:.8rem;font-weight:800;text-transform:uppercase;color:var(--accent);margin:0}
+.help .search{display:flex;gap:.6rem;max-width:46rem;flex-wrap:wrap;margin:.55rem 0}
+.help input,.help select,.help button,.help summary{font:inherit;color:inherit}
+.help input,.help select,.help button{background:white;padding:.7rem 1rem;border:1px solid var(--muted);border-radius:.7rem;max-width:100%}
+.help input{min-width:0;flex:1 1 12rem}
+.help button{background:#9a3412;color:white;cursor:pointer;font-weight:700}
+.help .filters{display:flex;gap:1rem;flex-wrap:wrap;align-items:end;margin-top:1.25rem}
+.help select{display:block}
+.help .grid,.help .answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem;align-items:start}
+.help .tile,.help details{background:white;border:1px solid var(--border);border-radius:1rem;padding:1.3rem}
+.help .tile{display:block;height:100%}
+.help .tile:hover,.help details[open]{border-color:var(--accent);box-shadow:var(--shadow)}
+.help .tile strong{display:block;font-size:1.15rem;line-height:1.45;margin-top:.4rem;color:var(--text)}
+.help summary{cursor:pointer;font-weight:800}
+.help #support{margin-block:3rem;padding-bottom:2rem;border-top:1px solid var(--border)}
+.help .reading{display:grid;grid-template-columns:minmax(0,44rem) minmax(15rem,1fr);gap:4rem;margin-top:2rem}
+.help article{font-size:1.12rem}
+.help article h1{font-size:clamp(2rem,4vw,3rem)}
+.help article img{display:block;max-width:100%;height:auto;border-radius:.6rem}
+.help figure{margin:2rem 0}
+.help figcaption,.help time{font-size:.95rem;color:var(--muted)}
+.help pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:1rem}
+.help aside{border-left:1px solid var(--border);padding-left:2rem}
+.help aside a{display:block;margin-block:.6rem}
+.help .pager{justify-content:space-between;border-top:1px solid var(--border)}
+.help li{margin:.55rem 0}
+@media(max-width:850px){.help .reading{display:flex;flex-direction:column;gap:1rem}.help aside{border:none;padding:0}}
+@media print{.help header,.help form,.help aside,.help .pager,.help .skip,.help .filters{display:none}.help .reading{display:block}.help{background:white;color:black}.help figure{break-inside:avoid}}
+
+.help main{padding:0}
+.help .library{margin-top:1.5rem}
+.help .bar .brand{color:var(--text)}
+
+.help .filters p{margin:0 0 .6rem auto;color:var(--muted);font-weight:700}
+.help .library h2{margin-top:1em}
+.help .intro{position:relative;isolation:isolate}
+@media(min-width:1140px){
+  .help .intro::after{content:"";position:absolute;inset:8% 5% 8% 72%;background:url(/images/eg-logo.png) center/contain no-repeat;opacity:.8;z-index:-1}
+}
+.help .reading aside input{flex-basis:9rem}
+.help .tile{max-width:36rem}
+.help .tile::after{content:"→";display:block;font-size:1.4rem;margin-top:.5rem}

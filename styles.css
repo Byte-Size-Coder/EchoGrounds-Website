@@ -1367,7 +1367,7 @@ body.modal-open {
   transform: translateY(0);
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1120px) {
   .nav-links,
   .nav-cta {
     display: none;
@@ -1380,7 +1380,9 @@ body.modal-open {
   .mobile-menu.open {
     display: flex;
   }
+}
 
+@media (max-width: 980px) {
   .hero,
   .split,
   .community-grid,
