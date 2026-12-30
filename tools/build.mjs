@@ -1,6 +1,6 @@
-import {cp, mkdir, readFile, writeFile, rm} from 'node:fs/promises'
+import {appendFile, cp, mkdir, readFile, writeFile, rm} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
-import {catalog, blocks, render, esc} from './notion.mjs'
+import {quickId, catalog, blocks, render, esc} from './notion.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const url=g=>'/help/'+g.slug+'/'
@@ -10,7 +10,12 @@ function filter(name,title,choices) {
   return '<label>'+title+'<select name="'+name+'"><option value="">All</option>'+
     choices.map(([value,label])=>'<option value="'+esc(value)+'">'+esc(label)+'</option>').join('')+'</select></label>'
 }
-export async function build(guides,getBlocks,output) {
+function imageCount(rows){
+  return rows.reduce((n,r)=>n+Number(r.type==='image')+imageCount(r.children||[]),0)
+}
+
+export async function build(entries,getBlocks,output,report=[]) {
+  const guides=entries.filter(g=>g.id!==quickId)
   if (new Set(guides.map(g=>g.slug)).size!==guides.length ||
       guides.some(g=>!/^[a-z0-9-]+$/.test(g.slug) || g.slug==='media'))
     throw Error('Guide slugs must be unique URL segments')
@@ -20,13 +25,44 @@ export async function build(guides,getBlocks,output) {
     await cp(root+file,output+'/'+file,{recursive:true})
   const template=await readFile(root+'help/index.html','utf8')
   const links=new Map(guides.map(g=>[g.id,url(g)]))
+  async function content(rows,slug){
+    const result=await render(rows,links,help+'/media')
+    const included=result.html.split('<figure>').length-1
+    const omitted=imageCount(rows)-included
+    report.push(slug+' - images included '+included+', omitted '+omitted)
+    if(omitted) console.warn('::warning::'+report.at(-1))
+    return result
+  }
+  let answers=''
+  if(entries.some(g=>g.id===quickId)){
+    links.set(quickId,'/help/#quick-answers')
+    const groups=[]
+    for(const row of await getBlocks(quickId)){
+      if(row.archived || row.in_trash) continue
+      if(row.type==='heading_2'){
+        const question=row.heading_2.rich_text.map(r=>r.plain_text).join('').trim()
+        if(!question) throw Error('Empty quick question')
+        groups.push({question,rows:[...(row.children||[])]})
+      } else if(groups.length) groups.at(-1).rows.push(row)
+      else if(row[row.type]?.rich_text?.length!==0) throw Error('Start Quick answers with Heading 2')
+    }
+    if(!groups.length) throw Error('No quick questions')
+    answers='<h2 id="quick-answers">Quick answers</h2><div class="answers">'
+    for(const [i,{question,rows}] of groups.entries()){
+      const {html,headings}=await content(rows,'Answer '+(i+1))
+      if(headings.length) throw Error('Use only Heading 2 for quick questions')
+      answers+='<details><summary>'+esc(question)+'</summary>'+html+'</details>'
+    }
+    answers+='</div>'
+    report.push('Quick answers: '+groups.length)
+  }
   const categories=[...new Set(guides.map(g=>g.category))].sort()
   let library=guides.length ? '<div class="filters">'+
     filter('audience','Audience',[['Public','Learners'],['Admin','Educators and administrators']])+
     filter('category','Topic',categories.map(c=>[c,c]))+'</div>' : ''
   const cards=new Map()
   for(const guide of guides) {
-    const {html,headings,related,text}=await render(await getBlocks(guide.id),links,help+'/media')
+    const {html,headings,related,text}=await content(await getBlocks(guide.id),guide.slug)
     cards.set(guide,`<a class="tile" href="${url(guide)}" data-category="${esc(guide.category)}" data-audience="${guide.audience}" data-text="${esc(text)}">
       <span class="eyebrow">${esc(guide.category)}</span><strong>${esc(guide.title)}</strong></a>`)
     const peers=guides.filter(g=>g.audience===guide.audience)
@@ -59,13 +95,16 @@ export async function build(guides,getBlocks,output) {
     const group=guides.filter(g=>g.audience===audience)
     if(group.length) library+='<section><h2>'+role(group[0])+'</h2><div class="grid">'+group.map(g=>cards.get(g)).join('')+'</div></section>'
   }
-  await writeFile(help+'/index.html',template.replace('<!-- library -->',()=>library))
+  await writeFile(help+'/index.html',template.replace(/<h2 id="quick-answers"[\s\S]*?<!-- end library -->/,original=>answers || (report.some(line=>line.startsWith('Quick answers omitted: inaccessible'))?original:'')).replace('<!-- library -->',()=>library))
   await writeFile(help+'/guides.json',JSON.stringify(guides.map(({slug,title,audience})=>({slug,title,audience}))))
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   const target=root+'_site'
-  const guides=process.argv.includes('--empty')?[]:await catalog()
+  const report=[]
+  const guides=process.argv.includes('--empty')?[]:await catalog(report)
   await rm(target,{recursive:true,force:true})
-  await build(guides,blocks,target)
-  console.log('Published guides built:',guides.length)
+  await build(guides,blocks,target,report)
+  report.unshift('Published guides: '+guides.filter(g=>g.id!==quickId).length)
+  console.log(report.join('\n'))
+  if(process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY,'## Help Centre sync\n\n- '+report.join('\n- ')+'\n')
 }

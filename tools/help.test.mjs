@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm,readdir} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {build} from './build.mjs'
-import {select, render, catalog, blocks} from './notion.mjs'
+import {quickId, select, render, catalog, blocks} from './notion.mjs'
 
 const first='3379bf1fff95800b9835e4ae5b3b6e50'
 const second='3379bf1fff95804d924efc7330103f2a'
@@ -72,4 +72,23 @@ test('paginated API, local image, links and clean static output',async t=>{
   assert.equal(JSON.parse(manifest).length,2)
   assert.doesNotMatch(index+article+manifest,/javascript:|temporary|Screenshot to add|editor note|notion\.so|test-value|<script>alert/)
   assert.match(index,/Manage a membership/)
+})
+
+test('quick answers stay searchable on the homepage only',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'quick-'))
+  t.after(()=>rm(dir,{recursive:true,force:true}))
+  const report=[]
+  await build([select(page(quickId))],async()=>[row('How & why?','heading_2'),row('Try <this>'),
+    row('Next?','heading_2'),row('Second answer')],dir,report)
+  const index=await readFile(join(dir,'help/index.html'),'utf8')
+  assert.match(index,/<summary>How &amp; why\?<\/summary><p>Try &lt;this&gt;/)
+  assert.equal(index.split('<summary>').length-1,2)
+  assert.equal(await readFile(join(dir,'help/guides.json'),'utf8'),'[]')
+  assert.ok(report.includes('Quick answers: 2'))
+  await build([],async()=>[],dir)
+  assert.doesNotMatch(await readFile(join(dir,'help/index.html'),'utf8'),/<summary>/)
+})
+test('private screenshot is skipped even when captioned',async()=>{
+  const result=await render([row('Keep'),{...image,id:'43b9bf1fff9580cfb1d2c92e1cd25233'}],new Map(),'')
+  assert.equal(result.html,'<p>Keep</p>')
 })

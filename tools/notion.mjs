@@ -3,6 +3,7 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {writeFile} from 'node:fs/promises'
 import slugs from './slugs.json' with {type:'json'}
 
+export const quickId='4469bf1fff958104804ce3595f127168'
 const source = '3379bf1f-ff95-80da-895b-000ba28f8802'
 const audiences = ['Public','Admin']
 const plain = rich => rich.map(r => r.plain_text).join('')
@@ -47,7 +48,7 @@ async function paginate(get) {
   } while(cursor)
   return rows
 }
-export async function catalog() {
+export async function catalog(report) {
   if (!process.env.NOTION_TOKEN) throw Error('Set NOTION_TOKEN or build with --empty for local preview')
   const schema=await request('data_sources/'+source)
   for (const name of ['Audience','Documentation Status','Category']) {
@@ -58,6 +59,22 @@ export async function catalog() {
     {or:audiences.map(equals=>({property:'Audience',select:{equals}}))}
   ]}
   const pages=await paginate(start_cursor=>request('data_sources/'+source+'/query',{filter,start_cursor,page_size:100}))
+  if(report) {
+    const excluded=await paginate(start_cursor=>request('data_sources/'+source+'/query',{
+      filter:{and:[filter.and[1],{property:'Documentation Status',select:{does_not_equal:'Published'}}]},start_cursor,page_size:100}))
+    report.push('Unpublished learner and educator pages excluded: '+excluded.length)
+    for(const [id,name] of [[quickId,'Quick answers'],['3739bf1fff958035b4f9c02892a6e45a','Data Sovereignty Statement']]){
+      if(pages.some(p=>key(p.id)===id && select(p))) continue
+      let reason='outside the published catalogue'
+      try { await request('pages/'+id) }
+      catch(e){
+        if(!/^Notion HTTP (403|404)$/.test(e.message)) throw e
+        reason='inaccessible or deleted ('+e.message+'). Check the website connection'
+      }
+      report.push(name+' omitted: '+reason)
+      console.warn('::warning::'+report.at(-1))
+    }
+  }
   return pages.map(select).filter(Boolean).sort((a,b)=>a.title.localeCompare(b.title,'en'))
 }
 
@@ -70,16 +87,52 @@ export async function blocks(id) {
   return rows
 }
 
-// These two existing, reviewed uploads predate the caption convention.
-const descriptions = {
-  '43b9bf1fff95807fbca1fb1944f8f95b':'Sign in with your invited email address and choose Send sign-in link.',
-  '43b9bf1fff9580fd90b8dd514f4e41b5':'Settings shows a Preferred name field and Save preferred name button.'
+const withheld=new Set([
+  "43b9bf1fff958069824fc6d56023fddc",
+  "43b9bf1fff9580cfb1d2c92e1cd25233",
+  "43b9bf1fff95804eb5a7c12826726cf1",
+  "43b9bf1fff95802ba84adc659f72b5f8",
+  "43b9bf1fff9580ea8a19ca3f9754e81a",
+  "43b9bf1fff9580e8a3afc844580caa80",
+  "43b9bf1fff95806a9851f2dc9e17b730",
+  "43b9bf1fff958054be75e3cc95a5c2ab",
+  "43b9bf1fff958059b143d231164712e3"
+])
+// Reviewed uploads only. Author descriptions take precedence.
+const descriptions={
+  "3739bf1fff9580f79317f637ad835f10": "Byte Size Coder logo.",
+  "3739bf1fff95802cb0cbff1cb960c296": "EchoGrounds logo.",
+  "43b9bf1fff9580828f05e4c4e862b442": "Create Journey with a 75% pass mark. Use Up and Down in Journey Order to arrange the ten selected words.",
+  "43b9bf1fff9580b4b26ec06523695070": "The Draft badge on Count To Ten shows that learners cannot open this journey yet.",
+  "43b9bf1fff9580de8c3bee60bb99d3dd": "Publish now is checked. The warning identifies a draft word to publish or remove before updating the journey.",
+  "43b9bf1fff958092a7a3e5b0d71f536a": "Categories lists the word count for each category, with a search field and a create button above the list.",
+  "43b9bf1fff9580baa01ec146d5aba6b3": "Create New Category asks for a category name and an optional description.",
+  "43b9bf1fff95801080d7f6cf428f094e": "An expanded category shows its words and the Edit Category and Add Words buttons.",
+  "43b9bf1fff9580b58685e7575af86a73": "Search for words, select the checkboxes beside them, then choose Add Words.",
+  "43b9bf1fff9580329fedfdf634908eaa": "Community Actions appears above Recently Added Words. View All opens the complete list.",
+  "43b9bf1fff9580cf8685d7cfcf1a7527": "Manage Resource Types lets you enter a type name and optional description, or edit an existing type.",
+  "43b9bf1fff95808abbf8de02b16fa179": "Add Expanded Resource shows a song with a title, summary, primary language and primary text. Save as Draft and Publish are at the bottom.",
+  "43b9bf1fff9580b88bc7d15780474114": "The English translation has fields for language, translated text and an optional translator name.",
+  "43b9bf1fff95809c99b0de2f218b5b67": "Attachments provides a description field for each image and a transcript field for each recording.",
+  "43b9bf1fff95807b9b70dc4b454b9a19": "The validation message names the attachments that still need a description or transcript before changes can be saved.",
+  "43b9bf1fff9580c2b682c8ae9a346164": "The Expanded Resources list shows a song beneath the title and resource type filters.",
+  "43b9bf1fff9580cab62bed5c6d4a69f8": "The song opens with the primary Ojibwe text above the English translation.",
+  "43b9bf1fff95809bbb00fe154bb12348": "The Attachments section contains an audio player marked as a version of the written text and an image below it.",
+  "43b9bf1fff95802393acc20892cb1dcb": "Audio Pronunciation offers Upload Audio or Record with Microphone and an optional speaker credit.",
+  "43b9bf1fff958050a50ac58b071e4707": "Drag the waveform selection to trim a recording, then play the selection or attach the full clip or selected range.",
+  "43b9bf1fff9580d399c8dfc863b63cac": "The Words sheet uses one row per word, with columns for spelling, language, translation and other word details.",
+  "43b9bf1fff9580699ecac2e60b4ef780": "Import Results shows one successful row and 199 failed rows. The message column explains which words already exist.",
+  "43b9bf1fff958017a0a7e8485c305fd9": "The dictionary search and Birds category filter narrow the results to aandeg, meaning crow.",
+  "43b9bf1fff9580478a54d00b5926f9c1": "The entry for aandeg shows its pronunciation player, cultural note and related bird names.",
+  "43b9bf1fff95802ea5cae5c76e32082e": "Word Details includes spelling, language and translation. Media and category choices are beside the form.",
+  "43b9bf1fff95807fa915d479c0d2302a": "An uploaded image appears above the Image description field and the decorative image checkbox.",
+  "43b9bf1fff95807fbca1fb1944f8f95b": "Enter the invited email address and choose Send sign-in link.",
+  "43b9bf1fff9580fd90b8dd514f4e41b5": "Enter a preferred name and choose Save preferred name, or leave it blank for a general greeting."
 }
 async function screenshot(image,dir,blockId) {
   const id=key(blockId || '')
-  // The original dashboard capture contains a personal email. Replace the block with a clean upload.
-  if(id==='43b9bf1fff958059b143d231164712e3') {
-    console.warn('::warning::Omitted original sign-in dashboard screenshot. Replace with a redacted upload.')
+  if(withheld.has(id)) {
+    console.warn('::warning::Replace personal screenshot with a clean new block '+id)
     return ''
   }
   if(image.type!=='file') throw Error('Upload screenshots directly to Notion')
