@@ -31,7 +31,8 @@ test('only explicitly published guides for intended audiences',()=>{
   assert.equal(select({...page(),archived:true}),null)
 })
 test('unsupported media fails before downloading',async()=>{
-  const omitted=await render([row('Keep this text'),{type:'image',image:{}},{...image,image:{...image.image,caption:[]}},
+  const omitted=await render([row('Keep this text'),{type:'image',image:{}},
+    {type:'image',image:{type:'external',external:{url:'https://example.org/private'}}},{...image,image:{...image.image,caption:[]}},
     {...image,id:'43b9bf1f-ff95-8059-b143-d231164712e3'}],new Map(),'')
   assert.equal(omitted.html,'<p>Keep this text</p>')
   await assert.rejects(render([{...image,image:{...image.image,file:{url:'https://example.org/abc'}}}],new Map(),''),/host/)

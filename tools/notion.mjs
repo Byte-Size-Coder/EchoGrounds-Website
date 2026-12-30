@@ -139,7 +139,10 @@ async function screenshot(image,dir,blockId) {
     console.warn('::warning::Skipped empty image block '+id)
     return ''
   }
-  if(image.type!=='file') throw Error('Upload screenshots directly to Notion')
+  if(image.type!=='file') {
+    console.warn('::warning::Skipped non-uploaded image. Upload directly to Notion for block '+id)
+    return ''
+  }
   const url=new URL(image.file.url)
   const host=url.hostname
   if(url.protocol!=='https:' || !(host.endsWith('.amazonaws.com') || host.endsWith('.notion.so') || host.endsWith('.notionusercontent.com')))
