@@ -95,7 +95,7 @@ export async function build(entries,getBlocks,output,report=[]) {
     const group=guides.filter(g=>g.audience===audience)
     if(group.length) library+='<section><h2>'+role(group[0])+'</h2><div class="grid">'+group.map(g=>cards.get(g)).join('')+'</div></section>'
   }
-  await writeFile(help+'/index.html',template.replace(/<h2 id="quick-answers"[\s\S]*?<!-- end library -->/,original=>answers || (report.some(line=>line.startsWith('Quick answers omitted: inaccessible'))?original:'')).replace('<!-- library -->',()=>library))
+  await writeFile(help+'/index.html',template.replace('<!-- answers -->',()=>answers).replace('<!-- library -->',()=>library))
   await writeFile(help+'/guides.json',JSON.stringify(guides.map(({slug,title,audience})=>({slug,title,audience}))))
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){

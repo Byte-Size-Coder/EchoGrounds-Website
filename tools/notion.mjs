@@ -135,6 +135,10 @@ async function screenshot(image,dir,blockId) {
     console.warn('::warning::Replace personal screenshot with a clean new block '+id)
     return ''
   }
+  if(!image.type || (image.type==='file' && !image.file?.url)) {
+    console.warn('::warning::Skipped empty image block '+id)
+    return ''
+  }
   if(image.type!=='file') throw Error('Upload screenshots directly to Notion')
   const url=new URL(image.file.url)
   const host=url.hostname
